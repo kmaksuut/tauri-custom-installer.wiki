@@ -17,7 +17,13 @@ Created by `tci init` in your project root:
   "publisher": "Acme Software Inc.",
   "mainBinaryName": "acme-studio.exe",
   "obfuscate": true,
-  "windowFrame": false,
+  "ui": {
+    "root": "./installer",
+    "outDir": "./installer/dist",
+    "window": {
+      "frame": false // Zero shadow, zero top 1px DWM line, zero Windows glass backdrop
+    }
+  },
   "compression": "zstd", // "zstd" (recommended) | "zip"
   "install": {
     "mode": "perUser", // "perUser" | "perMachine" | "both"
@@ -51,16 +57,23 @@ Created by `tci init` in your project root:
 
 ---
 
-## 2. Cryptographic Signing Keys (Mandatory in Release)
+## 2. Cryptographic Signing Keys (Automatic + Mandatory in Release)
 
 Starting in **`v0.4.0`**, release builds **refuse to compile or sign without a pinned publisher public key** (`TCI_TRUSTED_PUBKEY_HEX`) and unconditionally reject unsigned V1/V2 SFX installers.
 
-```bash
-# Option A: Classical Ed25519 (SFX V3)
-bunx tci cert keygen
+- **Zero-Friction Setup**: `tci init` automatically generates **Hybrid Ed25519 + FIPS 204 ML-DSA-65 (SFX V4)** keys into `./certs/`, updates `.gitignore`, and writes the `"sign"` block into `tci.config.json` (pass `--no-keygen` or `--no-hybrid` to customize).
+- **Automatic Local Provisioning**: If you run `tci build` locally without keys yet, `tci build` auto-provisions keys into `./certs/` and wires `tci.config.json`. CI/CD environments stay fail-closed unless you supply env secrets or pass `--auto-keygen`.
+- **Works From `./installer/` Too**: Running `tci build`, `tci dev`, `tci cert keygen`, `tci clean`, or `tci upgrade` inside `./installer/` automatically resolves the parent project root.
 
-# Option B (Recommended): Hybrid Ed25519 + FIPS 204 ML-DSA-65 Post-Quantum (SFX V4)
-bunx tci cert keygen --hybrid
+```bash
+# Manually generate/rotate Hybrid Ed25519 + FIPS 204 ML-DSA-65 (SFX V4) keys:
+bunx tci cert keygen --hybrid --force
+
+# Or Classical Ed25519 only (SFX V3), skipping tci.config.json modification:
+bunx tci cert keygen --no-write-config --force
+
+# Generate a self-signed dev certificate and auto-pin it into `certificates[]`:
+bunx tci cert generate --write-config
 ```
 
 - Keys are written into `./certs/` (already gitignored). **Never commit `*.key.pem`, `*.seed.hex`, or `*.pfx` to Git.**
@@ -75,7 +88,7 @@ bunx tci cert keygen --hybrid
 | `bunx tci check` | Checks Rust, Cargo, Bun/Node, Tauri CLI, and project configuration health. |
 | `bunx tci dev` | Launches fast browser HMR simulator (`?scenario=...`). |
 | `bunx tci dev --tauri` | Launches the real native Tauri v2 window with `TCI_DRY_RUN=1` sandboxed Registry/certs (debug builds only). |
-| `bunx tci build` | Compiles your Tauri app, streams `.tar.zst` payload, obfuscates release UI, compiles publisher-pinned runtime, signs SFX V3/V4, and outputs `dist/<App>-Setup-<ver>-<arch>.exe`. |
+| `bunx tci build [--auto-keygen] [--no-hybrid]` | Compiles your Tauri app, streams `.tar.zst` payload, obfuscates release UI, compiles publisher-pinned runtime, signs SFX V3/V4, and outputs `dist/<App>-Setup-<ver>-<arch>.exe`. |
 | `bunx tci cert verify dist/<App>-Setup.exe` | Verifies SFX V3/V4 footer bounds, embedded runtime trust pins (`TCI_RTPIN_V2`), Ed25519 + ML-DSA-65 signatures, SHA-256 hashes, and optional Authenticode trailer. |
 | `bunx tci winget` | Generates WinGet singleton YAML manifests. |
 | `bunx tci clean` | Cleans temporary `.payload_staging`, `payload/`, and `.tci/` directories. |

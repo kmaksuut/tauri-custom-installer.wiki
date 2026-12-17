@@ -36,19 +36,17 @@ flowchart LR
 
 ---
 
-## Your First Custom Installer in 4 Commands
+## Your First Custom Installer in 3 Commands
 
 ```bash
 # 1. Install CLI inside your Tauri v2 project root
 bun add -d @tauri-custom-installer/cli@latest
 
-# 2. Scaffold an installer UI (choose: react, nebula-3d, svelte, vue, vanilla)
+# 2. Scaffold an installer UI (auto-generates Hybrid V4 Ed25519 + ML-DSA-65 keys & wires tci.config.json)
 bunx tci init --template react
 
-# 3. Generate signing keys (SFX V4 Hybrid Ed25519 + Post-Quantum ML-DSA-65)
-bunx tci cert keygen --hybrid
-
-# 4. Preview in browser or native Windows sandbox, then build Setup.exe
+# 3. Install UI deps & preview (browser or native Windows sandbox), then build Setup.exe
+cd installer && bun install && cd ..
 bunx tci dev
 bunx tci build
 ```
